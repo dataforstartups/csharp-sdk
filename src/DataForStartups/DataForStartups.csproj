@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <PackageId>DataForStartups</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>DataForStartups</Authors>
+    <Company>DataForStartups</Company>
+    <Description>Official C# (.NET) SDK for the DataForStartups REST API.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://dataforstartups.io</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/dataforstartups/chash-sdk</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>dataforstartups;sdk;startup-directories;datasets;api</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RootNamespace>DataForStartups</RootNamespace>
+    <AssemblyName>DataForStartups</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" Condition="Exists('../../README.md')" />
+  </ItemGroup>
+
+</Project>

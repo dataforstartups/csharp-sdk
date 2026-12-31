@@ -9,13 +9,13 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
     <PackageId>DataForStartups</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>DataForStartups</Authors>
     <Company>DataForStartups</Company>
     <Description>Official C# (.NET) SDK for the DataForStartups REST API.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://dataforstartups.io</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/dataforstartups/chash-sdk</RepositoryUrl>
+    <RepositoryUrl>https://github.com/dataforstartups/csharp-sdk</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>dataforstartups;sdk;startup-directories;datasets;api</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

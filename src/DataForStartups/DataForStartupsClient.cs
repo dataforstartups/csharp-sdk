@@ -18,7 +18,7 @@ public sealed class DataForStartupsClient : IDisposable
     };
 
     private static readonly ProductInfoHeaderValue UserAgentHeader =
-        new("DataForStartups.NET", "0.1.0");
+        new("DataForStartups.NET", "0.2.0");
 
     private readonly HttpClient _httpClient;
     private readonly bool _ownsHttpClient;
@@ -171,6 +171,8 @@ public sealed class DataForStartupsClient : IDisposable
     /// Streams all matching rows across multiple cursor pages from a dataset.
     /// Continues paging whenever <c>next_cursor</c> is non-empty and different from the previous cursor,
     /// even when a page contains zero rows.
+    /// Every row counts towards your month. Rows come out before the next page is asked for,
+    /// so you already have the earlier ones when a later page fails.
     /// </summary>
     public async IAsyncEnumerable<JsonElement> QueryAllAsync(
         string dataset,
@@ -241,6 +243,7 @@ public sealed class DataForStartupsClient : IDisposable
     /// <summary>
     /// Downloads a previously generated export as raw CSV or JSON text (<c>GET /v1/exports/{exportId}</c>).
     /// Accepts either an opaque export ID or a full export URL returned by <see cref="ExportDatasetAsync"/>.
+    /// The link works for 15 minutes and 3 downloads.
     /// </summary>
     public Task<string> DownloadExportAsync(
         string exportIdOrUrl,
@@ -484,7 +487,8 @@ public sealed class DataForStartupsClient : IDisposable
             402 => new PaymentRequiredException(
                 message,
                 TokenSanitizer.SanitizeNullable(payload?.CheckoutUrl, _token),
-                errorCode ?? "payment_required"),
+                errorCode ?? "payment_required",
+                resetsAt: TokenSanitizer.SanitizeNullable(payload?.ResetsAt, _token)),
             429 => new RateLimitException(
                 message,
                 retryAfterSeconds,

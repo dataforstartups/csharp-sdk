@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-12-31
+
+Works with version 1.1.0 of the API.
+
+### Added
+- `DatasetSlugs` has the four new datasets, `ambassador-programs`, `founder-posts`, `ugc-posts` and `angel-investors`.
+- `Access` on `DatasetSummary` and `DatasetDescription`, and `PreviewLimited` on `QueryResponse`.
+- `PaymentRequiredException.ResetsAt` says when you get new rows after `row_limit_reached`.
+- A daily check that the bundled API contract still matches the live API.
+
+### Changed
+- The README explains the rows a month of each plan, the 15 minutes and 3 downloads of an export link, how to keep rows when a later page fails, and how to install from source.
+
+### Fixed
+- The repository address in the package.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

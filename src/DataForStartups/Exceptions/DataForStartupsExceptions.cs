@@ -15,6 +15,7 @@ public class DataForStartupsException : Exception
 
     /// <summary>
     /// Machine-readable error code returned by the API (e.g. <c>unauthorized</c>, <c>invalid_filter</c>).
+    /// New codes can be added at any time.
     /// </summary>
     public string? ErrorCode { get; }
 
@@ -52,7 +53,9 @@ public sealed class AuthenticationException : DataForStartupsException
 }
 
 /// <summary>
-/// Thrown when a paid plan is required to continue (HTTP 402).
+/// Thrown on HTTP 402. <see cref="DataForStartupsException.ErrorCode"/> says why:
+/// <c>payment_required</c> when the plan does not include it,
+/// <c>row_limit_reached</c> when the rows of the month are used up or a file needs more than are left.
 /// </summary>
 public sealed class PaymentRequiredException : DataForStartupsException
 {
@@ -62,16 +65,23 @@ public sealed class PaymentRequiredException : DataForStartupsException
     public string? CheckoutUrl { get; }
 
     /// <summary>
+    /// When you get new rows, as an ISO-8601 timestamp. Null unless the code is <c>row_limit_reached</c>.
+    /// </summary>
+    public string? ResetsAt { get; }
+
+    /// <summary>
     /// Initializes a new instance of <see cref="PaymentRequiredException"/>.
     /// </summary>
     public PaymentRequiredException(
         string message,
         string? checkoutUrl = null,
         string? errorCode = "payment_required",
-        Exception? innerException = null)
+        Exception? innerException = null,
+        string? resetsAt = null)
         : base(message, 402, errorCode, innerException)
     {
         CheckoutUrl = checkoutUrl;
+        ResetsAt = resetsAt;
     }
 }
 

@@ -9,7 +9,7 @@ public sealed class DataForStartupsClientTests
     private const string TestBaseUrl = "https://api.dataforstartups.io";
 
     [Fact]
-    public async Task ListDatasetsAsync_SendsBearerAuth_AndParsesAllSevenDatasets()
+    public async Task ListDatasetsAsync_SendsBearerAuth_AndParsesAllElevenDatasets()
     {
         var handler = new MockHttpMessageHandler(
             MockHttpMessageHandler.JsonResponse(
@@ -23,7 +23,11 @@ public sealed class DataForStartupsClientTests
                     { "id": "mac-app-directories", "title": "Mac App Directories", "description": "Mac", "schema_family": "directory", "fields": ["id", "name"], "updated_at": "2026-12-21" },
                     { "id": "x-launches", "title": "X Launches", "description": "Launches", "schema_family": "x_launch", "fields": ["id", "likes"], "updated_at": "2026-12-21" },
                     { "id": "startup-credits", "title": "Startup Credits", "description": "Credits", "schema_family": "perk", "fields": ["id", "value_usd"], "updated_at": "2026-12-21" },
-                    { "id": "oss-perks", "title": "OSS Perks", "description": "Perks", "schema_family": "perk", "fields": ["id", "provider"], "updated_at": "2026-12-21" }
+                    { "id": "oss-perks", "title": "OSS Perks", "description": "Perks", "schema_family": "perk", "fields": ["id", "provider"], "updated_at": "2026-12-21" },
+                    { "id": "ambassador-programs", "title": "Ambassador Programs", "description": "Programs", "schema_family": "ambassador", "access": "free", "fields": ["id", "company"], "updated_at": "2026-12-21" },
+                    { "id": "founder-posts", "title": "Founder Posts", "description": "Posts", "schema_family": "post", "access": "paid", "fields": ["id", "hook"], "updated_at": "2026-12-21" },
+                    { "id": "ugc-posts", "title": "UGC Posts", "description": "Videos", "schema_family": "ugc", "access": "paid", "fields": ["id", "brand"], "updated_at": "2026-12-21" },
+                    { "id": "angel-investors", "title": "Angel Investors", "description": "Angels", "schema_family": "angel", "access": "free", "fields": ["id", "name"], "updated_at": "2026-12-21" }
                   ]
                 }
                 """));
@@ -38,11 +42,15 @@ public sealed class DataForStartupsClientTests
 
         var datasets = await client.ListDatasetsAsync();
 
-        Assert.Equal(7, datasets.Count);
+        Assert.Equal(11, datasets.Count);
         Assert.Equal("startup-directories", datasets[0].Id);
         Assert.Equal("directory", datasets[0].SchemaFamily);
         Assert.Equal("x_launch", datasets[4].SchemaFamily);
         Assert.Equal("perk", datasets[6].SchemaFamily);
+        Assert.Equal(
+            [DatasetSlugs.AmbassadorPrograms, DatasetSlugs.FounderPosts, DatasetSlugs.UgcPosts, DatasetSlugs.AngelInvestors],
+            datasets.Skip(7).Select(d => d.Id));
+        Assert.Equal(["free", "paid", "paid", "free"], datasets.Skip(7).Select(d => d.Access));
 
         var req = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Get, req.Method);
@@ -312,6 +320,84 @@ public sealed class DataForStartupsClientTests
         Assert.Equal(402, ex.StatusCode);
         Assert.Equal("payment_required", ex.ErrorCode);
         Assert.Equal(checkoutUrl, ex.CheckoutUrl);
+    }
+
+    [Fact]
+    public async Task UnknownDatasetFamilyAccessAndErrorCode_AreKept()
+    {
+        var handler = new MockHttpMessageHandler(
+            MockHttpMessageHandler.JsonResponse(
+                HttpStatusCode.OK,
+                """{"datasets": [{"id": "moon-landings", "title": "Moon Landings", "description": "Not real", "schema_family": "lunar", "access": "invite_only", "fields": ["id"], "updated_at": "2026-12-31"}]}"""),
+            MockHttpMessageHandler.JsonResponse(
+                HttpStatusCode.OK,
+                """{"dataset": "moon-landings", "title": "Moon Landings", "description": "Not real", "schema_family": "lunar", "access": "invite_only", "updated_at": "2026-12-31", "fields": [{"name": "crater", "type": "geo_shape", "description": "Where"}]}"""),
+            MockHttpMessageHandler.JsonResponse(
+                HttpStatusCode.OK,
+                """{"rows": [{"id": "m1"}], "next_cursor": null, "preview_limited": true}"""),
+            MockHttpMessageHandler.JsonResponse(
+                HttpStatusCode.Conflict,
+                """{"error": "moon_closed", "message": "Come back later."}"""));
+
+        using var httpClient = new HttpClient(handler);
+        using var client = new DataForStartupsClient(new DataForStartupsOptions
+        {
+            Token = "dfs_token",
+            HttpClient = httpClient,
+        });
+
+        var summary = Assert.Single(await client.ListDatasetsAsync());
+        Assert.Equal("moon-landings", summary.Id);
+        Assert.Equal("lunar", summary.SchemaFamily);
+        Assert.Equal("invite_only", summary.Access);
+
+        var description = await client.DescribeDatasetAsync(summary.Id);
+        Assert.Equal("lunar", description.SchemaFamily);
+        Assert.Equal("invite_only", description.Access);
+        Assert.Equal("geo_shape", Assert.Single(description.Fields).Type);
+
+        var page = await client.QueryDatasetAsync(summary.Id);
+        Assert.Equal("m1", Assert.Single(page.Rows).GetProperty("id").GetString());
+        Assert.True(page.PreviewLimited);
+
+        var ex = await Assert.ThrowsAsync<DataForStartupsException>(
+            () => client.ExportDatasetAsync(summary.Id, new ExportOptions()));
+        Assert.Equal("moon_closed", ex.ErrorCode);
+        Assert.Equal("Come back later.", ex.Message);
+    }
+
+    [Fact]
+    public async Task QueryAllAsync_HandsOverEarlierRows_BeforeRowLimitReachedWithResetsAt()
+    {
+        var handler = new MockHttpMessageHandler(
+            MockHttpMessageHandler.JsonResponse(
+                HttpStatusCode.OK,
+                """{"rows": [{"id": "a1"}, {"id": "a2"}], "next_cursor": "cursor-2"}"""),
+            MockHttpMessageHandler.JsonResponse(
+                HttpStatusCode.PaymentRequired,
+                """{"error": "row_limit_reached", "message": "You used the 10,000 rows of this month.", "resets_at": "2027-01-01T00:00:00.000Z"}"""));
+
+        using var httpClient = new HttpClient(handler);
+        using var client = new DataForStartupsClient(new DataForStartupsOptions
+        {
+            Token = "dfs_token",
+            HttpClient = httpClient,
+        });
+
+        var ids = new List<string?>();
+        var ex = await Assert.ThrowsAsync<PaymentRequiredException>(async () =>
+        {
+            await foreach (var row in client.QueryAllAsync(DatasetSlugs.AngelInvestors))
+            {
+                ids.Add(row.GetProperty("id").GetString());
+            }
+        });
+
+        Assert.Equal(["a1", "a2"], ids);
+        Assert.Equal("row_limit_reached", ex.ErrorCode);
+        Assert.Equal("You used the 10,000 rows of this month.", ex.Message);
+        Assert.Equal("2027-01-01T00:00:00.000Z", ex.ResetsAt);
+        Assert.Null(ex.CheckoutUrl);
     }
 
     [Fact]

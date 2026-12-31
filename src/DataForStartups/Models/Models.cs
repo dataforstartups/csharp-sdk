@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace DataForStartups;
 
 /// <summary>
-/// Known dataset slugs exposed by the DataForStartups API.
+/// Known dataset slugs exposed by the DataForStartups API. A slug that is not listed here works too.
 /// </summary>
 public static class DatasetSlugs
 {
@@ -28,6 +28,18 @@ public static class DatasetSlugs
 
     /// <summary>OSS perks dataset (<c>perk</c> schema family).</summary>
     public const string OssPerks = "oss-perks";
+
+    /// <summary>Ambassador programs dataset (<c>ambassador</c> schema family).</summary>
+    public const string AmbassadorPrograms = "ambassador-programs";
+
+    /// <summary>Founder posts dataset (<c>post</c> schema family). The Free plan gets 25 rows.</summary>
+    public const string FounderPosts = "founder-posts";
+
+    /// <summary>UGC posts dataset (<c>ugc</c> schema family). The Free plan gets 25 rows.</summary>
+    public const string UgcPosts = "ugc-posts";
+
+    /// <summary>Angel investors dataset (<c>angel</c> schema family).</summary>
+    public const string AngelInvestors = "angel-investors";
 }
 
 /// <summary>
@@ -59,9 +71,13 @@ public sealed class DatasetSummary
     [JsonPropertyName("description")]
     public string Description { get; init; } = string.Empty;
 
-    /// <summary>Schema family (<c>directory</c>, <c>x_launch</c>, or <c>perk</c>).</summary>
+    /// <summary>Schema family, such as <c>directory</c> or <c>angel</c>. The API can add new ones.</summary>
     [JsonPropertyName("schema_family")]
     public string SchemaFamily { get; init; } = string.Empty;
+
+    /// <summary><c>free</c>, or <c>paid</c> when the Free plan gets only 25 rows of it.</summary>
+    [JsonPropertyName("access")]
+    public string Access { get; init; } = string.Empty;
 
     /// <summary>Field names available on rows in this dataset.</summary>
     [JsonPropertyName("fields")]
@@ -117,9 +133,13 @@ public sealed class DatasetDescription
     [JsonPropertyName("description")]
     public string Description { get; init; } = string.Empty;
 
-    /// <summary>Schema family (<c>directory</c>, <c>x_launch</c>, or <c>perk</c>).</summary>
+    /// <summary>Schema family, such as <c>directory</c> or <c>angel</c>. The API can add new ones.</summary>
     [JsonPropertyName("schema_family")]
     public string SchemaFamily { get; init; } = string.Empty;
+
+    /// <summary><c>free</c>, or <c>paid</c> when the Free plan gets only 25 rows of it.</summary>
+    [JsonPropertyName("access")]
+    public string Access { get; init; } = string.Empty;
 
     /// <summary>ISO date when the dataset was last updated.</summary>
     [JsonPropertyName("updated_at")]
@@ -169,6 +189,10 @@ public class QueryResponse<TRow>
     /// <summary>Opaque cursor for fetching the next page, or <see langword="null"/> when no more pages exist.</summary>
     [JsonPropertyName("next_cursor")]
     public string? NextCursor { get; init; }
+
+    /// <summary><see langword="true"/> when the Free plan sees only 25 rows of this dataset.</summary>
+    [JsonPropertyName("preview_limited")]
+    public bool PreviewLimited { get; init; }
 }
 
 /// <summary>
@@ -203,7 +227,7 @@ public sealed class DirectoryRow
     [JsonPropertyName("dataset")]
     public string? Dataset { get; init; }
 
-    /// <summary>Directory kind (e.g. <c>github_list</c>, <c>directory</c>).</summary>
+    /// <summary>Directory kind (e.g. <c>github_list</c>, <c>marketplace</c>).</summary>
     [JsonPropertyName("kind")]
     public string? Kind { get; init; }
 
@@ -211,7 +235,7 @@ public sealed class DirectoryRow
     [JsonPropertyName("submit_via")]
     public string? SubmitVia { get; init; }
 
-    /// <summary>Cost model (e.g. <c>free</c>, <c>paid</c>, <c>freemium</c>).</summary>
+    /// <summary>Cost model (e.g. <c>free</c>, <c>paid</c>, <c>free_and_paid</c>).</summary>
     [JsonPropertyName("cost")]
     public string? Cost { get; init; }
 
@@ -280,7 +304,7 @@ public sealed class ExportOptions
 /// </summary>
 public sealed class ExportResponse
 {
-    /// <summary>Expiring download URL for the generated export.</summary>
+    /// <summary>Download URL for the generated export. Works for 15 minutes and 3 downloads.</summary>
     [JsonPropertyName("url")]
     public string Url { get; init; } = string.Empty;
 
@@ -317,4 +341,7 @@ internal sealed class ApiErrorPayload
 
     [JsonPropertyName("checkout_url")]
     public string? CheckoutUrl { get; init; }
+
+    [JsonPropertyName("resets_at")]
+    public string? ResetsAt { get; init; }
 }
